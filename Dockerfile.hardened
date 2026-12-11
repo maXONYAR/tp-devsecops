@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+
+# STAGE 1 : installation isolée des dépendances
+FROM python:3.13-slim-trixie AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+
+COPY requirements.txt .
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt \
+    && /opt/venv/bin/pip uninstall -y pip
+
+# STAGE 2 : runtime distroless non-root
+FROM gcr.io/distroless/python3-debian13:nonroot AS runtime
+
+LABEL project="Python Insecure App" service="FastAPI" security.hardened="distroless-nonroot"
+
+# Le Python de distroless est /usr/bin/python3 : on lui indique les paquets du venv
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/venv/lib/python3.13/site-packages
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv/lib/python3.13/site-packages /opt/venv/lib/python3.13/site-packages
+COPY app ./app
+
+USER nonroot:nonroot
+
+EXPOSE 1337
+ENTRYPOINT ["/usr/bin/python3", "-m", "fastapi", "run", "app/main.py", "--port", "1337"]
