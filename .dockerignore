@@ -11,3 +11,7 @@ Makefile
 requirements/*.in
 scripts
 tests
+
+!requirements.txt
+
+!requirements.txt
