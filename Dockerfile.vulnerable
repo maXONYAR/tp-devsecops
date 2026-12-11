@@ -1,0 +1,17 @@
+# Dockerfile.vulnerable — NE JAMAIS UTILISER EN PRODUCTION
+# ERREUR 3 : image complète (~1 Go)
+FROM python:3.13
+
+WORKDIR /app
+
+# ERREUR 2 : outils d'attaque dans l'image
+RUN apt-get update && apt-get install -y curl wget netcat-openbsd vim
+
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY app ./app
+
+# ERREUR 1 : pas de directive USER -> root (UID 0)
+EXPOSE 1337
+CMD ["python3", "-m", "fastapi", "run", "app/main.py", "--port", "1337"]
